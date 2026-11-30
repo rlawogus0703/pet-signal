@@ -54,6 +54,9 @@ class ScoreBreakdown(BaseModel):
     items: list[RuleItemOut] = Field(default_factory=list)
     caption: str | None = None
     note: str | None = None
+    summary: str | None = None
+    grade: str | None = None
+    photo_note: str | None = None
     breed: float = 0
     color: float = 0
     distance: float = 0

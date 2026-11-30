@@ -27,20 +27,23 @@
 | lost_address | string | 주소 텍스트 |
 | created_at | string (ISO8601) | 등록 시각 |
 
-### ScoreBreakdown (규칙 점수 100점 + 예전 필드)
+### ScoreBreakdown (일치도 100점 + 예전 필드)
 
-순위 기준은 **규칙 점수 100점**입니다. 일치 근거를 합산한 점수이며 동일견일 확률이 아닙니다.
+순위 기준은 **일치도 100점**(rule_points version 3)입니다. 같은 점수면 가까운 공고, 그다음 최근 공고가 앞에 옵니다. 동일견일 확률이 아닙니다.
 
 | 필드 | 설명 |
 |------|------|
-| points | 규칙 점수 (0~100, 예: 65) |
+| points | 일치도 (0~100, 예: 68) |
 | max_points | 100 |
-| items | `[{key, label, points, max, reason}]` 다섯 개: breed 품종 30 · color 색상 25 · region 지역 20 · features 특징 15 · date 날짜 10. 예: `{"key":"color","label":"색상","points":25,"max":25,"reason":"공통 색상: 흰색"}` |
-| caption | `일치 근거를 합산한 점수이며, 동일견일 확률이 아니에요.` |
-| note | `지역은 시군구 표기를 비교해요. 실제 거리와 사진 유사도는 계산하지 않아요. 구조 접수일은 실제 발견일과 다를 수 있어요.` |
+| items | `[{key, label, points, max, reason}]` 다섯 개: breed 품종 30(믹스견 12) · color 색상 20(일부 16, 비슷한 색 10) · distance 거리 20(3km 20, 10km 16, 20km 12, 40km 7, 80km 3) · date 날짜 15(실종 후 3일 15, 7일 12, 14일 9, 30일 6, 60일 3, 실종 전 0) · features 특징 15(공통 단어 1개 9, 2개 이상 15). 예: `{"key":"distance","label":"거리","points":16,"max":20,"reason":"실종 위치에서 약 6.2km · 경기 화성시"}` |
+| caption | 일치도 설명 문구 |
+| note | 거리(시군구 중심 좌표 직선거리)·사진 미반영·접수일 안내 |
+| summary | 한 줄 이유. 예: `품종·색상이 같고 실종 위치에서 약 1.1km, 실종 1일 뒤 접수.` |
+| grade | `매우 높음`(80+) · `높음`(60+) · `보통`(40+) · `낮음` |
+| photo_note | 사진은 점수에 넣지 않는다는 안내 |
 | total | points / 100 (0~1) |
 
-아래는 예전 필드입니다 (0~1). breed/color/date/features 는 받은 점수/만점, distance 칸에는 지역 점수(0 또는 1)가 들어갑니다. text/image 는 순위에 쓰지 않아 null 입니다.
+아래는 예전 필드입니다 (0~1). breed/color/date/features 는 받은 점수/만점, distance 칸에는 거리 점수/20 이 들어갑니다. text/image 는 순위에 쓰지 않아 null 입니다.
 
 | 필드 | 설명 |
 |------|------|

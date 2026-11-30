@@ -164,10 +164,10 @@ def score_pair(
 ) -> MatchScore:
     b = breed_score(dog_breed, notice_breed)
     c = color_score(dog_color, notice_color)
-    if notice_lat is not None and notice_lng is not None:
-        dist_km = haversine_km(dog_lat, dog_lng, notice_lat, notice_lng)
-    else:
-        dist_km = 50.0
+    real_dist: float | None = None
+    if notice_lat is not None and notice_lng is not None and dog_lat is not None and dog_lng is not None:
+        real_dist = haversine_km(dog_lat, dog_lng, notice_lat, notice_lng)
+    dist_km = 50.0 if real_dist is None else real_dist
     d = distance_score(dist_km)
     day_diff = 30 if notice_date is None else (notice_date - dog_date).days
     dt = signed_date_score(day_diff)
@@ -246,6 +246,7 @@ def score_pair(
         notice_features=notice_features,
         notice_date=notice_date,
         notice_region=notice_region,
+        dist_km=real_dist,
     )
 
     return MatchScore(

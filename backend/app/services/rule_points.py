@@ -5,15 +5,19 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from app.ai.text_similarity import keyword_matches
-from app.services.normalizer import color_set, norm_breed
+from app.services.normalizer import COLOR_NEIGHBORS, color_set, norm_breed
 
-RULE_POINTS: dict[str, int] = {"breed": 30, "color": 25, "region": 20, "features": 15, "date": 10}
-RULE_LABELS: dict[str, str] = {"breed": "품종", "color": "색상", "region": "지역", "features": "특징", "date": "날짜"}
+RULE_POINTS: dict[str, int] = {"breed": 30, "color": 20, "distance": 20, "date": 15, "features": 15}
+RULE_LABELS: dict[str, str] = {"breed": "품종", "color": "색상", "distance": "거리", "date": "날짜", "features": "특징"}
 MAX_POINTS = sum(RULE_POINTS.values())
-RULE_VERSION = 2
+RULE_VERSION = 3
 
-CAPTION = "일치 근거를 합산한 점수이며, 동일견일 확률이 아니에요."
-NOTE = "지역은 시군구 표기를 비교해요. 실제 거리와 사진 유사도는 계산하지 않아요. 구조 접수일은 실제 발견일과 다를 수 있어요."
+CAPTION = "품종·색상·거리·날짜·특징을 비교해 매긴 일치도예요. 같은 아이일 확률은 아니에요."
+NOTE = (
+    "거리는 실종 위치와 공고 발견 지역(시군구 중심 좌표)의 직선거리라 실제와 몇 km 다를 수 있어요. "
+    "사진은 아직 점수에 넣지 않으니 사진은 직접 비교해 주세요. 구조 접수일은 실제 발견일과 다를 수 있어요."
+)
+PHOTO_NOTE = "사진은 점수에 넣지 않아요 · 직접 비교해 주세요"
 
 COLOR_LABELS = {
     "white": "흰색",
@@ -90,6 +94,8 @@ class RulePoints:
     total: int
     items: list[RuleItem] = field(default_factory=list)
     max: int = MAX_POINTS
+    summary: str = ""
+    grade: str = ""
 
     def item(self, key: str) -> RuleItem:
         return next(i for i in self.items if i.key == key)
@@ -99,12 +105,64 @@ class RulePoints:
         return it.points / it.max if it.max else 0.0
 
     def as_dict(self) -> dict:
-        return {"version": RULE_VERSION, "total": self.total, "max": self.max, "items": [i.as_dict() for i in self.items]}
+        return {
+            "version": RULE_VERSION,
+            "total": self.total,
+            "max": self.max,
+            "items": [i.as_dict() for i in self.items],
+            "summary": self.summary,
+            "grade": self.grade,
+            "photo": PHOTO_NOTE,
+        }
 
 
-def _item(key: str, ok: bool, reason: str) -> RuleItem:
+def _item(key: str, points: int, reason: str) -> RuleItem:
     mx = RULE_POINTS[key]
-    return RuleItem(key=key, label=RULE_LABELS[key], points=mx if ok else 0, max=mx, reason=reason)
+    return RuleItem(key=key, label=RULE_LABELS[key], points=max(0, min(mx, int(points))), max=mx, reason=reason)
+
+
+def _km(km: float) -> str:
+    return f"{km:.1f}km" if km < 10 else f"{km:.0f}km"
+
+
+def distance_points(km: float) -> int:
+    if km <= 3:
+        return 20
+    if km <= 10:
+        return 16
+    if km <= 20:
+        return 12
+    if km <= 40:
+        return 7
+    if km <= 80:
+        return 3
+    return 0
+
+
+def date_points(day_diff: int) -> int:
+    if day_diff < 0:
+        return 0
+    if day_diff <= 3:
+        return 15
+    if day_diff <= 7:
+        return 12
+    if day_diff <= 14:
+        return 9
+    if day_diff <= 30:
+        return 6
+    if day_diff <= 60:
+        return 3
+    return 0
+
+
+def grade(total: int) -> str:
+    if total >= 80:
+        return "매우 높음"
+    if total >= 60:
+        return "높음"
+    if total >= 40:
+        return "보통"
+    return "낮음"
 
 
 def compute_rule_points(
@@ -119,48 +177,87 @@ def compute_rule_points(
     notice_features: str,
     notice_date: date | None,
     notice_region: str | None,
+    dist_km: float | None = None,
 ) -> RulePoints:
     items: list[RuleItem] = []
+    summary: list[str] = []
 
     nb_dog, nb_notice = norm_breed(dog_breed), norm_breed(notice_breed)
-    same_breed = bool(nb_dog) and nb_dog == nb_notice
-    items.append(
-        _item("breed", same_breed,
-              f"일치 ({(notice_breed or dog_breed).strip()})" if same_breed
-              else f"다름 ({(dog_breed or '-').strip()} / {(notice_breed or '-').strip()})")
-    )
+    if nb_dog and nb_dog == nb_notice:
+        items.append(_item("breed", 30, f"일치 ({(notice_breed or dog_breed).strip()})"))
+        summary.append("품종")
+    elif nb_dog and nb_notice and "mix" in (nb_dog, nb_notice):
+        items.append(_item("breed", 12, f"믹스견이라 일부 반영 ({(dog_breed or '-').strip()} / {(notice_breed or '-').strip()})"))
+    else:
+        items.append(_item("breed", 0, f"다름 ({(dog_breed or '-').strip()} / {(notice_breed or '-').strip()})"))
 
     ca, cb = color_set(dog_color), color_set(notice_color)
     common = [c for c in ca if c in cb]
     if not ca or not cb:
         ta, tb = (dog_color or "").strip(), (notice_color or "").strip()
         if ta and ta == tb:
-            items.append(_item("color", True, f"공통 색상: {ta}"))
+            items.append(_item("color", 20, f"같은 색: {ta}"))
+            summary.append("색상")
         else:
-            items.append(_item("color", False, f"공통 색상 없음 ({ta or '-'} / {tb or '-'})"))
+            items.append(_item("color", 0, f"공통 색상 없음 ({ta or '-'} / {tb or '-'})"))
+    elif common and set(ca) == set(cb):
+        items.append(_item("color", 20, "같은 색: " + ", ".join(COLOR_LABELS.get(c, c) for c in common)))
+        summary.append("색상")
     elif common:
-        items.append(_item("color", True, "공통 색상: " + ", ".join(COLOR_LABELS.get(c, c) for c in common)))
+        items.append(_item("color", 16, "일부 같은 색: " + ", ".join(COLOR_LABELS.get(c, c) for c in common)))
+        summary.append("색상")
     else:
-        items.append(_item("color", False, f"공통 색상 없음 ({dog_color.strip()} / {notice_color.strip()})"))
+        near = [(x, y) for x in ca for y in cb if y in COLOR_NEIGHBORS.get(x, set())]
+        if near:
+            x, y = near[0]
+            items.append(_item("color", 10, f"비슷한 색 ({COLOR_LABELS.get(x, x)} / {COLOR_LABELS.get(y, y)})"))
+        else:
+            items.append(_item("color", 0, f"공통 색상 없음 ({dog_color.strip()} / {notice_color.strip()})"))
 
-    if not dog_region or not notice_region:
-        items.append(_item("region", False, f"시군구 정보 없음 ({dog_region or '-'} / {notice_region or '-'})"))
-    elif dog_region == notice_region:
-        items.append(_item("region", True, f"같음 ({dog_region})"))
+    if dist_km is not None:
+        pts = distance_points(dist_km)
+        where = f" · {notice_region}" if notice_region else ""
+        items.append(_item("distance", pts, f"실종 위치에서 약 {_km(dist_km)}{where}"))
+        if pts >= 12:
+            summary.append(f"실종 위치에서 약 {_km(dist_km)}")
+    elif dog_region and notice_region and dog_region == notice_region:
+        items.append(_item("distance", 14, f"같은 시군구 ({dog_region}) · 좌표 없음"))
+        summary.append("같은 시군구")
     else:
-        items.append(_item("region", False, f"다름 ({dog_region} / {notice_region})"))
-
-    words = [w for w in keyword_matches(dog_features or "", notice_features or "") if w not in GENERIC_FEATURE_WORDS]
-    items.append(
-        _item("features", bool(words),
-              "공통 특징 단어: " + ", ".join(words[:5]) if words else "공통 특징 단어 없음")
-    )
+        items.append(_item("distance", 0, f"거리 계산 불가 ({dog_region or '-'} / {notice_region or '-'})"))
 
     if notice_date is None or dog_date is None:
-        items.append(_item("date", False, "구조 접수일 정보 없음"))
-    elif notice_date >= dog_date:
-        items.append(_item("date", True, f"실종일 이후 구조 접수 ({notice_date.isoformat()})"))
+        items.append(_item("date", 0, "구조 접수일 정보 없음"))
     else:
-        items.append(_item("date", False, f"실종일 이전 구조 접수 ({notice_date.isoformat()})"))
+        dd = (notice_date - dog_date).days
+        if dd < 0:
+            items.append(_item("date", 0, f"실종일보다 {-dd}일 먼저 접수 ({notice_date.isoformat()})"))
+        else:
+            pts = date_points(dd)
+            when = "실종 당일 접수" if dd == 0 else f"실종 {dd}일 뒤 접수"
+            items.append(_item("date", pts, f"{when} ({notice_date.isoformat()})"))
+            if pts >= 9:
+                summary.append(when)
 
-    return RulePoints(total=sum(i.points for i in items), items=items)
+    words = [w for w in keyword_matches(dog_features or "", notice_features or "") if w not in GENERIC_FEATURE_WORDS]
+    if words:
+        pts = 15 if len(words) >= 2 else 9
+        items.append(_item("features", pts, "공통 특징 단어: " + ", ".join(words[:5])))
+        summary.append("특징 '" + "', '".join(words[:2]) + "'")
+    else:
+        items.append(_item("features", 0, "공통 특징 단어 없음"))
+
+    total = sum(i.points for i in items)
+    return RulePoints(total=total, items=items, summary=_summary(summary), grade=grade(total))
+
+
+def _summary(parts: list[str]) -> str:
+    same = [p for p in parts if p in ("품종", "색상")]
+    rest = [p for p in parts if p not in ("품종", "색상")]
+    if same and rest:
+        return "·".join(same) + "이 같고 " + ", ".join(rest) + "."
+    if same:
+        return "·".join(same) + "이 같아요."
+    if rest:
+        return ", ".join(rest) + "."
+    return "겹치는 정보가 적어요. 사진과 공고 내용을 직접 확인해 주세요."

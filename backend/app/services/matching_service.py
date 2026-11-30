@@ -106,8 +106,11 @@ def rematch_lost_dog(db: Session, lost_dog_id: str) -> list[MatchResultRow]:
 
     scored = [(n.notice_id, n, _score(dog, n, dog_text, dog_region)) for n in notices]
     scored.sort(
-        key=lambda x: (x[2].points.total, (x[1].found_date or x[1].notice_start or date.min).toordinal()),
-        reverse=True,
+        key=lambda x: (
+            -x[2].points.total,
+            round(x[2].dist_km, 1),
+            -(x[1].found_date or x[1].notice_start or date.min).toordinal(),
+        ),
     )
 
     scored = scored[: max(1, get_settings().match_store_top)]
@@ -120,7 +123,7 @@ def rematch_lost_dog(db: Session, lost_dog_id: str) -> list[MatchResultRow]:
             notice_id=nid,
             score_breed=pts.fraction("breed"),
             score_color=pts.fraction("color"),
-            score_distance=pts.fraction("region"),
+            score_distance=pts.fraction("distance"),
             score_date=pts.fraction("date"),
             score_features=pts.fraction("features"),
             score_age=ms.age,
@@ -142,7 +145,7 @@ def rematch_lost_dog(db: Session, lost_dog_id: str) -> list[MatchResultRow]:
         notice = db.get(NoticeRow, top.notice_id)
         body = (
             f"{(notice.color if notice else '')} {(notice.breed if notice else '')} "
-            f"공고가 유사 후보로 추가되었습니다. (규칙 점수 {round(top.score_total * MAX_POINTS)}/{MAX_POINTS})"
+            f"공고가 유사 후보로 추가되었습니다. (일치도 {round(top.score_total * MAX_POINTS)}점)"
         )
         db.add(
             NotificationRow(

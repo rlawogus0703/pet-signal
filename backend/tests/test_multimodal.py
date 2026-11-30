@@ -198,15 +198,16 @@ def test_api_flow_with_photo_and_collect(tmp_path, monkeypatch):
         top = items[0]
         sc = top["score"]
         assert sc["max_points"] == 100
-        assert [it["key"] for it in sc["items"]] == ["breed", "color", "region", "features", "date"]
-        assert [it["max"] for it in sc["items"]] == [30, 25, 20, 15, 10]
+        assert [it["key"] for it in sc["items"]] == ["breed", "color", "distance", "date", "features"]
+        assert [it["max"] for it in sc["items"]] == [30, 20, 20, 15, 15]
         assert sc["points"] == sum(it["points"] for it in sc["items"]) == 100
-        assert sc["items"][2]["reason"] == "같음 (경기 성남시)"
-        assert sc["caption"].startswith("일치 근거를 합산한 점수")
+        assert sc["items"][2]["reason"].startswith("실종 위치에서 약")
+        assert sc["summary"] and sc["grade"] == "매우 높음" and sc["photo_note"]
+        assert sc["caption"].startswith("품종·색상·거리·날짜·특징")
         assert top["final_score"] == pytest.approx(1.0)
         assert top["image_score"] is None and top["text_score"] is None
         second = items[1]["score"]
-        assert second["points"] == 55
+        assert second["points"] == 63
         assert items[1]["rank"] == 2
         assert top["notice_start"] == "2026-11-12" and top["shelter_address"] == "경기도 성남시"
         assert any(x.startswith("품종 30/30점") for x in top["reasons"])
@@ -216,6 +217,6 @@ def test_api_flow_with_photo_and_collect(tmp_path, monkeypatch):
         assert p.status_code == 200 and p.headers["content-type"] == "image/jpeg"
         assert c.get(dog["photo_proxy_url"]).status_code == 200
         info = c.get("/api/v1/system").json()
-        assert info["pipeline"]["rule_points"] == {"breed": 30, "color": 25, "region": 20, "features": 15, "date": 10}
+        assert info["pipeline"]["rule_points"] == {"breed": 30, "color": 20, "distance": 20, "date": 15, "features": 15}
     finally:
         app.dependency_overrides.clear()
