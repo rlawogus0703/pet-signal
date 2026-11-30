@@ -10,7 +10,7 @@ from app.services.normalizer import COLOR_NEIGHBORS, color_set, norm_breed
 RULE_POINTS: dict[str, int] = {"breed": 30, "color": 20, "distance": 20, "date": 15, "features": 15}
 RULE_LABELS: dict[str, str] = {"breed": "품종", "color": "색상", "distance": "거리", "date": "날짜", "features": "특징"}
 MAX_POINTS = sum(RULE_POINTS.values())
-RULE_VERSION = 3
+RULE_VERSION = 4
 
 CAPTION = "품종·색상·거리·날짜·특징을 비교해 매긴 일치도예요. 같은 아이일 확률은 아니에요."
 NOTE = (
@@ -96,6 +96,7 @@ class RulePoints:
     max: int = MAX_POINTS
     summary: str = ""
     grade: str = ""
+    before_lost: bool = False
 
     def item(self, key: str) -> RuleItem:
         return next(i for i in self.items if i.key == key)
@@ -113,6 +114,7 @@ class RulePoints:
             "summary": self.summary,
             "grade": self.grade,
             "photo": PHOTO_NOTE,
+            "before_lost": self.before_lost,
         }
 
 
@@ -228,10 +230,12 @@ def compute_rule_points(
     else:
         items.append(_item("distance", 0, f"거리 계산 불가 ({dog_region or '-'} / {notice_region or '-'})"))
 
+    before_lost = False
     if notice_date is None or dog_date is None:
         items.append(_item("date", 0, "구조 접수일 정보 없음"))
     else:
         dd = (notice_date - dog_date).days
+        before_lost = dd < -1
         if dd < 0:
             items.append(_item("date", 0, f"실종일보다 {-dd}일 먼저 접수 ({notice_date.isoformat()})"))
         else:
@@ -250,7 +254,10 @@ def compute_rule_points(
         items.append(_item("features", 0, "공통 특징 단어 없음"))
 
     total = sum(i.points for i in items)
-    return RulePoints(total=total, items=items, summary=_summary(summary), grade=grade(total))
+    text = _summary(summary)
+    if before_lost:
+        text += " 다만 실종일보다 먼저 접수된 공고라 순위를 뒤로 내렸어요."
+    return RulePoints(total=total, items=items, summary=text, grade=grade(total), before_lost=before_lost)
 
 
 def _summary(parts: list[str]) -> str:

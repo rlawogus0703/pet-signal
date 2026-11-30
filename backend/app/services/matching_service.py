@@ -16,6 +16,10 @@ from app.services.matcher import MatchScore, dumps_emb, loads_emb, score_pair
 from app.services.rule_points import MAX_POINTS, RULE_POINTS, notice_region, region_key
 
 
+# 실종일보다 이틀 이상 먼저 접수된 공고는 같은 아이일 수 없어 정렬에서 뒤로 보냅니다.
+BEFORE_LOST_SHIFT = 2.0
+
+
 def _now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -107,6 +111,7 @@ def rematch_lost_dog(db: Session, lost_dog_id: str) -> list[MatchResultRow]:
     scored = [(n.notice_id, n, _score(dog, n, dog_text, dog_region)) for n in notices]
     scored.sort(
         key=lambda x: (
+            x[2].points.before_lost,
             -x[2].points.total,
             round(x[2].dist_km, 1),
             -(x[1].found_date or x[1].notice_start or date.min).toordinal(),
@@ -130,7 +135,7 @@ def rematch_lost_dog(db: Session, lost_dog_id: str) -> list[MatchResultRow]:
             score_image=None,
             score_text=None,
             score_rule=pts.total / MAX_POINTS,
-            score_total=pts.total / MAX_POINTS,
+            score_total=pts.total / MAX_POINTS - (BEFORE_LOST_SHIFT if pts.before_lost else 0.0),
             reasons_json=json.dumps(
                 [f"{i.label} {i.points}/{i.max}점 · {i.reason}" for i in pts.items], ensure_ascii=False
             ),
@@ -142,10 +147,11 @@ def rematch_lost_dog(db: Session, lost_dog_id: str) -> list[MatchResultRow]:
 
     if results:
         top = results[0]
+        top_points = scored[0][2].points.total
         notice = db.get(NoticeRow, top.notice_id)
         body = (
             f"{(notice.color if notice else '')} {(notice.breed if notice else '')} "
-            f"공고가 유사 후보로 추가되었습니다. (일치도 {round(top.score_total * MAX_POINTS)}점)"
+            f"공고가 유사 후보로 추가되었습니다. (일치도 {top_points}점)"
         )
         db.add(
             NotificationRow(
