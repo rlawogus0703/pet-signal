@@ -34,7 +34,10 @@ class RuleScorer {
       for (final n in notices.where((n) => n.species == dog.species))
         scoreOne(dog, n, image: imageScores?[n.noticeId], hasUserPhoto: hasUserPhoto && imageScores != null)
     ];
+    bool early(Candidate c) => c.foundDate.difference(dog.lostDate).inDays < -1;
     scored.sort((a, b) {
+      final byTier = (early(a) ? 1 : 0).compareTo(early(b) ? 1 : 0);
+      if (byTier != 0) return byTier;
       final byPoints = b.score.displayPoints.compareTo(a.score.displayPoints);
       return byPoints != 0 ? byPoints : b.foundDate.compareTo(a.foundDate);
     });

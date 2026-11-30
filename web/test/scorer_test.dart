@@ -32,8 +32,13 @@ void main() {
       expect(c.score.points, c.score.items.fold<int>(0, (s, e) => s + e.points));
       expect(c.score.total, closeTo(c.score.points! / 100, 1e-9));
     }
+    bool early(c) => c.foundDate.difference(dog.lostDate).inDays < -1;
     for (var i = 1; i < ranked.length; i++) {
-      expect(ranked[i - 1].score.points!, greaterThanOrEqualTo(ranked[i].score.points!));
+      if (early(ranked[i - 1]) == early(ranked[i])) {
+        expect(ranked[i - 1].score.points!, greaterThanOrEqualTo(ranked[i].score.points!));
+      } else {
+        expect(early(ranked[i - 1]), isFalse);
+      }
     }
 
     final top = ranked.first;

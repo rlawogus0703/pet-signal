@@ -121,10 +121,23 @@ class RulePoints {
           rest.add("특징 '${words.join("', '")}'");
       }
     }
-    if (same.isNotEmpty && rest.isNotEmpty) return '${same.join('·')}이 같고 ${rest.join(', ')}.';
-    if (same.isNotEmpty) return '${same.join('·')}이 같아요.';
-    if (rest.isNotEmpty) return '${rest.join(', ')}.';
-    return '겹치는 정보가 적어요. 사진과 공고 내용을 직접 확인해 주세요.';
+    final String text;
+    if (same.isNotEmpty && rest.isNotEmpty) {
+      text = '${same.join('·')}이 같고 ${rest.join(', ')}.';
+    } else if (same.isNotEmpty) {
+      text = '${same.join('·')}이 같아요.';
+    } else if (rest.isNotEmpty) {
+      text = '${rest.join(', ')}.';
+    } else {
+      text = '겹치는 정보가 적어요. 사진과 공고 내용을 직접 확인해 주세요.';
+    }
+    for (final it in items) {
+      final m = RegExp(r'^실종일보다 (\d+)일 먼저').firstMatch(it.reason);
+      if (it.key == 'date' && m != null && int.parse(m.group(1)!) > 1) {
+        return '$text 다만 실종일보다 먼저 접수된 공고라 순위를 뒤로 내렸어요.';
+      }
+    }
+    return text;
   }
 
   static List<RuleItem> compute({

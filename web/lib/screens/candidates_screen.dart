@@ -95,10 +95,7 @@ class _CandidatesScreenState extends State<CandidatesScreen> {
     }).toList();
     switch (_sort) {
       case SortBy.score:
-        out.sort((a, b) {
-          final byPoints = b.score.displayPoints.compareTo(a.score.displayPoints);
-          return byPoints != 0 ? byPoints : a.rank.compareTo(b.rank);
-        });
+        out.sort((a, b) => a.rank.compareTo(b.rank));
       case SortBy.distance:
         out.sort((a, b) => (distanceKm(d.dog, a) ?? 1e9).compareTo(distanceKm(d.dog, b) ?? 1e9));
       case SortBy.date:
