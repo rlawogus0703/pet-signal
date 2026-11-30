@@ -49,6 +49,7 @@ class _BootstrapState extends State<_Bootstrap> {
     final s = AppScope.read(context);
     final tab = int.tryParse(q['tab'] ?? '');
     if (tab != null) s.goTab(tab.clamp(0, 5));
+    if ((q['view'] ?? '') == 'list') s.goTab(0);
     final about = (q['about'] ?? '').toLowerCase();
     if (about == '1' || about == 'true') s.openAbout();
   }

@@ -6,8 +6,8 @@ import '../widgets/common.dart';
 import 'about_screen.dart';
 import 'auth_screen.dart';
 import 'candidates_screen.dart';
-import 'home_screen.dart';
 import 'map_screen.dart';
+import 'nearby_screen.dart';
 import 'my_page_screen.dart';
 import 'notifications_screen.dart';
 import 'register_screen.dart';
@@ -20,8 +20,8 @@ class _NavItem {
 }
 
 const _items = [
-  _NavItem('홈', Icons.home_outlined, Icons.home_rounded),
-  _NavItem('가까운 공고', Icons.holiday_village_outlined, Icons.holiday_village_rounded),
+  _NavItem('가까운 공고', Icons.near_me_outlined, Icons.near_me_rounded),
+  _NavItem('지도·챗봇', Icons.map_outlined, Icons.map_rounded),
   _NavItem('실종견 등록', Icons.add_circle_outline_rounded, Icons.add_circle_rounded),
   _NavItem('유사 후보', Icons.manage_search_rounded, Icons.manage_search_rounded),
   _NavItem('알림', Icons.notifications_none_rounded, Icons.notifications_rounded),
@@ -36,8 +36,8 @@ class AppShell extends StatelessWidget {
 
     if (s.showAbout) return const AboutScreen();
     final Widget page = switch (s.tab) {
-      0 => const HomeScreen(),
-      1 => const NearbyTab(),
+      0 => const NearbyScreen(),
+      1 => const MapTab(),
       2 => const RegisterScreen(),
       3 => const CandidatesScreen(),
       4 => const NotificationsScreen(),
@@ -99,7 +99,13 @@ class AppShell extends StatelessWidget {
             NavigationDestination(
               icon: _badge(s, i, Icon(_items[i].icon)),
               selectedIcon: _badge(s, i, Icon(_items[i].selectedIcon, color: AppColors.coral)),
-              label: _items[i].label == '실종견 등록' ? '등록' : _items[i].label,
+              label: switch (_items[i].label) {
+                '실종견 등록' => '등록',
+                '가까운 공고' => '가까운',
+                '지도·챗봇' => '지도',
+                '마이페이지' => 'MY',
+                final l => l,
+              },
             ),
         ],
       ),

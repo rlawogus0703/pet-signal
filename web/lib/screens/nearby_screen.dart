@@ -24,6 +24,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
   static const _defaultSido = '서울특별시';
 
   bool _useGps = false;
+  bool _hasSavedRegion = false;
   bool _gpsBusy = false;
   double? _lat;
   double? _lng;
@@ -56,11 +57,14 @@ class _NearbyScreenState extends State<NearbyScreen> {
   @override
   void initState() {
     super.initState();
-    _sido = loadPref('nearby_sido') ?? _defaultSido;
+    final savedSido = loadPref('nearby_sido');
+    _sido = (savedSido == null || savedSido.isEmpty) ? _defaultSido : savedSido;
     _sigungu = loadPref('nearby_sigungu');
+    if (_sigungu != null && _sigungu!.isEmpty) _sigungu = null;
     if (_sigungu != null && !_gungu.any((r) => r.sigungu == _sigungu)) {
       _sigungu = null;
     }
+    _hasSavedRegion = savedSido != null && savedSido.isNotEmpty;
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
   }
 
@@ -69,7 +73,23 @@ class _NearbyScreenState extends State<NearbyScreen> {
     return '$_sido $_sigungu';
   }
 
+  void _regionFromMyDog() {
+    if (_hasSavedRegion) return;
+    final s = AppScope.read(context);
+    final dogs = s.myDogs;
+    if (dogs.isEmpty) return;
+    final addr = dogs.first.dog.lostAddress;
+    for (final r in regions) {
+      if (addr.startsWith(r.label)) {
+        _sido = r.sido;
+        _sigungu = r.sigungu;
+        return;
+      }
+    }
+  }
+
   Future<void> _bootstrap() async {
+    _regionFromMyDog();
     await _reload(reset: true);
 
     if (!mounted) return;
@@ -104,7 +124,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
       _lng = null;
     });
     savePref('nearby_sido', _sido);
-    if (_sigungu != null) savePref('nearby_sigungu', _sigungu!);
+    savePref('nearby_sigungu', _sigungu ?? '');
     _reload(reset: true);
   }
 
@@ -165,7 +185,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!widget.embedded)
-          const SectionTitle('가까운 보호소 공고', subtitle: '로그인하지 않아도 주변 보호소에 있는 아이들을 볼 수 있어요.')
+          const SectionTitle('가까운 보호소 공고',
+              subtitle: '내 위치(또는 고른 지역)에서 가까운 순으로 보여드려요. 카드를 누르면 자세히 볼 수 있어요.')
         else ...[
           Row(
             children: [
@@ -173,7 +194,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 child: SectionTitle('가까운 보호소 공고', subtitle: '로그인 없이, 내 위치 또는 선택한 지역 기준으로 거리순으로 보여드려요.'),
               ),
               TextButton(
-                onPressed: () => AppScope.read(context).goTab(1),
+                onPressed: () => AppScope.read(context).goTab(0),
                 child: const Text('모두 보기'),
               ),
             ],
@@ -184,8 +205,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
         const SizedBox(height: 8),
         Text(
           _useGps
-              ? '현재 위치 기준 · $_total건'
-              : '$_originLabel 기준 · $_total건',
+              ? '현재 위치 기준 · 가까운 순 · $_total건'
+              : '$_originLabel 기준 · 가까운 순 · $_total건  (위치를 허용하면 내 위치 기준으로 바뀌어요)',
           style: const TextStyle(color: AppColors.subtext, fontSize: 13),
         ),
         const SizedBox(height: 16),
@@ -387,18 +408,35 @@ class _NoticeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-            child: AspectRatio(
-              aspectRatio: 4 / 3,
-              child: DogPhoto(
-                url: n.thumbUrl,
-                fallbackUrl: n.thumbFallbackUrl,
-                radius: 0,
-                cacheWidth: 400,
+          Stack(children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: DogPhoto(
+                  url: n.thumbUrl,
+                  fallbackUrl: n.thumbFallbackUrl,
+                  radius: 0,
+                  cacheWidth: 400,
+                ),
               ),
             ),
-          ),
+            if (dist != null)
+              Positioned(
+                left: 12,
+                top: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: AppColors.coral, borderRadius: BorderRadius.circular(99)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.near_me_rounded, size: 14, color: Colors.white),
+                    const SizedBox(width: 4),
+                    Text(dist < 10 ? '${dist.toStringAsFixed(1)}km' : '${dist.round()}km',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  ]),
+                ),
+              ),
+          ]),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: Column(

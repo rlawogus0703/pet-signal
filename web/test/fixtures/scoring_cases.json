@@ -24,13 +24,13 @@
    },
    "image": 0.8,
    "expected": {
-    "points": 45,
+    "points": 68,
     "point_items": [
-     0,
-     0,
-     20,
+     12,
+     10,
+     16,
      15,
-     10
+     15
     ],
     "breed": 0.6,
     "color": 0.85,
@@ -60,13 +60,13 @@
    },
    "image": null,
    "expected": {
-    "points": 80,
+    "points": 96,
     "point_items": [
      30,
-     25,
-     0,
+     20,
+     16,
      15,
-     10
+     15
     ],
     "breed": 1.0,
     "color": 1.0,
@@ -96,13 +96,13 @@
    },
    "image": 0.3,
    "expected": {
-    "points": 35,
+    "points": 16,
     "point_items": [
      0,
      0,
-     20,
-     15,
-     0
+     7,
+     0,
+     9
     ],
     "breed": 0.0,
     "color": 0.0,
@@ -132,13 +132,13 @@
    },
    "image": null,
    "expected": {
-    "points": 50,
+    "points": 56,
     "point_items": [
-     0,
-     25,
-     0,
-     15,
-     10
+     12,
+     16,
+     7,
+     12,
+     9
     ],
     "breed": 0.6,
     "color": 0.9,
@@ -168,13 +168,13 @@
    },
    "image": 0.55,
    "expected": {
-    "points": 35,
+    "points": 25,
     "point_items": [
      0,
-     25,
+     16,
      0,
-     0,
-     10
+     9,
+     0
     ],
     "breed": 0.0,
     "color": 0.9,
@@ -204,13 +204,13 @@
    },
    "image": null,
    "expected": {
-    "points": 10,
+    "points": 15,
     "point_items": [
      0,
      0,
      0,
-     0,
-     10
+     15,
+     0
     ],
     "breed": 0.0,
     "color": 0.0,

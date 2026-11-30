@@ -11,7 +11,6 @@ import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../utils/geolocation.dart';
 import '../widgets/common.dart';
-import 'nearby_screen.dart';
 import 'notice_detail_screen.dart';
 
 
@@ -551,16 +550,15 @@ class _MapScreenState extends State<MapScreen> {
 }
 
 
-class NearbyTab extends StatefulWidget {
-  const NearbyTab({super.key});
+class MapTab extends StatefulWidget {
+  const MapTab({super.key});
 
   @override
-  State<NearbyTab> createState() => _NearbyTabState();
+  State<MapTab> createState() => _MapTabState();
 }
 
-class _NearbyTabState extends State<NearbyTab> {
+class _MapTabState extends State<MapTab> {
   static bool _urlUsed = false;
-  bool _map = true;
   String? _q;
 
   @override
@@ -568,31 +566,10 @@ class _NearbyTabState extends State<NearbyTab> {
     super.initState();
     if (!_urlUsed) {
       _urlUsed = true;
-      final p = Uri.base.queryParameters;
-      _q = p['q'];
-      if (p['view'] == 'list') _map = false;
+      _q = Uri.base.queryParameters['q'];
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-          child: Row(children: [
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, icon: Icon(Icons.map_outlined), label: Text('지도')),
-                ButtonSegment(value: false, icon: Icon(Icons.list_alt_rounded), label: Text('목록')),
-              ],
-              selected: {_map},
-              onSelectionChanged: (v) => setState(() => _map = v.first),
-            ),
-          ]),
-        ),
-        Expanded(child: _map ? MapScreen(initialQuery: _q) : const NearbyScreen()),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => MapScreen(initialQuery: _q);
 }

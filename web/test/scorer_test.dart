@@ -19,7 +19,7 @@ void main() {
     createdAt: DateTime(2026, 11, 1),
   );
 
-  test('규칙 점수 100점으로 순위: 품종 30 · 색상 25 · 지역 20 · 특징 15 · 날짜 10', () {
+  test('일치도 100점으로 순위: 품종 30 · 색상 20 · 거리 20 · 날짜 15 · 특징 15', () {
     final ranked = RuleScorer().rank(dog, exampleNotices());
     for (final c in ranked) {
       // ignore: avoid_print
@@ -27,8 +27,8 @@ void main() {
           '${c.score.items.map((e) => '${e.label}${e.points}').join(' ')}');
     }
     for (final c in ranked) {
-      expect(c.score.items.map((e) => e.key).toList(), ['breed', 'color', 'region', 'features', 'date']);
-      expect(c.score.items.map((e) => e.max).toList(), [30, 25, 20, 15, 10]);
+      expect(c.score.items.map((e) => e.key).toList(), ['breed', 'color', 'distance', 'date', 'features']);
+      expect(c.score.items.map((e) => e.max).toList(), [30, 20, 20, 15, 15]);
       expect(c.score.points, c.score.items.fold<int>(0, (s, e) => s + e.points));
       expect(c.score.total, closeTo(c.score.points! / 100, 1e-9));
     }
@@ -38,7 +38,8 @@ void main() {
 
     final top = ranked.first;
     expect(top.score.item('breed')!.points, 30);
-    expect(top.score.item('color')!.points, 25);
+    expect(top.score.item('color')!.points, 20);
+    expect(top.score.summary, isNotEmpty);
   });
 
   test('사진 유사도는 순위에 쓰지 않는다', () {

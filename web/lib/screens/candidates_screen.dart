@@ -52,6 +52,10 @@ class _CandidatesScreenState extends State<CandidatesScreen> {
         final loading = snap.connectionState != ConnectionState.done;
         return PageBody(
           children: [
+            if (s.justRegisteredId == d.dog.id) ...[
+              _JustRegistered(loading: loading, list: snap.data),
+              const SizedBox(height: Gap.m),
+            ],
             _DogHeader(dog: d, state: s),
             const SizedBox(height: Gap.m),
             const DisclaimerBanner(),
@@ -112,7 +116,7 @@ class _CandidatesScreenState extends State<CandidatesScreen> {
         SegmentedButton<SortBy>(
           showSelectedIcon: false,
           segments: const [
-            ButtonSegment(value: SortBy.score, label: Text('점수순'), icon: Icon(Icons.star_outline_rounded, size: 18)),
+            ButtonSegment(value: SortBy.score, label: Text('일치도순'), icon: Icon(Icons.star_outline_rounded, size: 18)),
             ButtonSegment(value: SortBy.distance, label: Text('가까운순'), icon: Icon(Icons.near_me_outlined, size: 18)),
             ButtonSegment(value: SortBy.date, label: Text('최근 발견순'), icon: Icon(Icons.schedule_rounded, size: 18)),
           ],
@@ -282,6 +286,54 @@ class _FadeIn extends StatelessWidget {
         child: Transform.translate(offset: Offset(0, 16 * (1 - v)), child: child),
       ),
       child: child,
+    );
+  }
+}
+
+
+class _JustRegistered extends StatelessWidget {
+  const _JustRegistered({required this.loading, required this.list});
+  final bool loading;
+  final List<Candidate>? list;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = list ?? const <Candidate>[];
+    final top = items.isEmpty ? null : items.first;
+    final strong = items.where((c) => c.score.percent >= 60).length;
+    final String msg;
+    if (loading) {
+      msg = '등록했어요. 전국 보호소 공고와 비교하는 중이에요…';
+    } else if (top == null) {
+      msg = '등록했어요. 아직 맞는 공고가 없어요. 새 공고가 생기면 알려드릴게요.';
+    } else {
+      msg = '등록했어요. 보호소 공고 ${items.length}건을 일치도 높은 순으로 찾았어요'
+          '${strong > 0 ? ' (일치도 60% 이상 $strong건)' : ''}.';
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F6F1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFB7E2D3)),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(loading ? Icons.hourglass_top_rounded : Icons.check_circle_rounded, color: const Color(0xFF0F9D7A)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(msg, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, height: 1.4)),
+            if (top != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                '가장 비슷한 공고: ${top.color} ${top.breed} · 일치도 ${top.score.percent}% (${top.score.gradeLabel})'
+                '${(top.score.summary ?? '').isEmpty ? '' : '\n${top.score.summary}'}',
+                style: const TextStyle(fontSize: 13.5, height: 1.45, color: AppColors.text),
+              ),
+            ],
+          ]),
+        ),
+      ]),
     );
   }
 }

@@ -4,8 +4,8 @@ import 'text_similarity.dart';
 
 
 class RulePoints {
-  static const points = <String, int>{'breed': 30, 'color': 25, 'region': 20, 'features': 15, 'date': 10};
-  static const labels = <String, String>{'breed': '품종', 'color': '색상', 'region': '지역', 'features': '특징', 'date': '날짜'};
+  static const points = <String, int>{'breed': 30, 'color': 20, 'distance': 20, 'date': 15, 'features': 15};
+  static const labels = <String, String>{'breed': '품종', 'color': '색상', 'distance': '거리', 'date': '날짜', 'features': '특징'};
   static const maxPoints = 100;
 
   static const colorLabels = <String, String>{
@@ -60,13 +60,72 @@ class RulePoints {
     return sido == '세종' ? sido : null;
   }
 
-  static RuleItem _item(String key, bool ok, String reason) {
+  static RuleItem _item(String key, int pts, String reason) {
     final mx = points[key]!;
-    return RuleItem(key: key, label: labels[key]!, points: ok ? mx : 0, max: mx, reason: reason);
+    return RuleItem(key: key, label: labels[key]!, points: pts.clamp(0, mx), max: mx, reason: reason);
   }
 
   static String _ymd(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  static String km(double v) => v < 10 ? '${v.toStringAsFixed(1)}km' : '${v.round()}km';
+
+  static int distancePoints(double km) {
+    if (km <= 3) return 20;
+    if (km <= 10) return 16;
+    if (km <= 20) return 12;
+    if (km <= 40) return 7;
+    if (km <= 80) return 3;
+    return 0;
+  }
+
+  static int datePoints(int dd) {
+    if (dd < 0) return 0;
+    if (dd <= 3) return 15;
+    if (dd <= 7) return 12;
+    if (dd <= 14) return 9;
+    if (dd <= 30) return 6;
+    if (dd <= 60) return 3;
+    return 0;
+  }
+
+  static String grade(int total) {
+    if (total >= 80) return '매우 높음';
+    if (total >= 60) return '높음';
+    if (total >= 40) return '보통';
+    return '낮음';
+  }
+
+  static String summary(List<RuleItem> items) {
+    final same = <String>[];
+    final rest = <String>[];
+    for (final it in items) {
+      if (it.points <= 0) continue;
+      switch (it.key) {
+        case 'breed':
+          if (it.points >= it.max) same.add('품종');
+        case 'color':
+          if (it.points >= 16) same.add('색상');
+        case 'distance':
+          if (it.points >= 12) {
+            final i = it.reason.indexOf(' · ');
+            rest.add(i < 0 ? it.reason : it.reason.substring(0, i));
+          }
+        case 'date':
+          if (it.points >= 9) {
+            final i = it.reason.indexOf(' (');
+            rest.add(i < 0 ? it.reason : it.reason.substring(0, i));
+          }
+        case 'features':
+          final words = it.reason.replaceFirst('공통 특징 단어: ', '').split(', ').take(2).toList();
+          rest.add("특징 '${words.join("', '")}'");
+      }
+    }
+    if (same.isNotEmpty && rest.isNotEmpty) return '${same.join('·')}이 같고 ${rest.join(', ')}.';
+    if (same.isNotEmpty) return '${same.join('·')}이 같아요.';
+    if (rest.isNotEmpty) return '${rest.join(', ')}.';
+    return '겹치는 정보가 적어요. 사진과 공고 내용을 직접 확인해 주세요.';
+  }
 
   static List<RuleItem> compute({
     required String dogBreed,
@@ -79,52 +138,75 @@ class RulePoints {
     required String noticeFeatures,
     required DateTime? noticeDate,
     required String? noticeRegion,
+    double? distKm,
   }) {
     final items = <RuleItem>[];
+    String dash(String s) => s.trim().isEmpty ? '-' : s.trim();
 
     final nbA = Normalizer.normBreed(dogBreed), nbB = Normalizer.normBreed(noticeBreed);
-    final sameBreed = nbA.isNotEmpty && nbA == nbB;
     final shownBreed = (noticeBreed.trim().isNotEmpty ? noticeBreed : dogBreed).trim();
-    items.add(_item('breed', sameBreed,
-        sameBreed ? '일치 ($shownBreed)' : '다름 (${dogBreed.trim().isEmpty ? '-' : dogBreed.trim()} / ${noticeBreed.trim().isEmpty ? '-' : noticeBreed.trim()})'));
+    if (nbA.isNotEmpty && nbA == nbB) {
+      items.add(_item('breed', 30, '일치 ($shownBreed)'));
+    } else if (nbA.isNotEmpty && nbB.isNotEmpty && (nbA == 'mix' || nbB == 'mix')) {
+      items.add(_item('breed', 12, '믹스견이라 일부 반영 (${dash(dogBreed)} / ${dash(noticeBreed)})'));
+    } else {
+      items.add(_item('breed', 0, '다름 (${dash(dogBreed)} / ${dash(noticeBreed)})'));
+    }
 
     final ca = Normalizer.colorSet(dogColor), cb = Normalizer.colorSet(noticeColor);
     final common = [for (final c in ca) if (cb.contains(c)) c];
+    String lab(Iterable<String> cs) => cs.map((c) => colorLabels[c] ?? c).join(', ');
     if (ca.isEmpty || cb.isEmpty) {
       final ta = dogColor.trim(), tb = noticeColor.trim();
       items.add(ta.isNotEmpty && ta == tb
-          ? _item('color', true, '공통 색상: $ta')
-          : _item('color', false, '공통 색상 없음 (${ta.isEmpty ? '-' : ta} / ${tb.isEmpty ? '-' : tb})'));
+          ? _item('color', 20, '같은 색: $ta')
+          : _item('color', 0, '공통 색상 없음 (${dash(ta)} / ${dash(tb)})'));
+    } else if (common.isNotEmpty && ca.toSet().length == cb.toSet().length && ca.toSet().containsAll(cb)) {
+      items.add(_item('color', 20, '같은 색: ${lab(common)}'));
     } else if (common.isNotEmpty) {
-      items.add(_item('color', true, '공통 색상: ${common.map((c) => colorLabels[c] ?? c).join(', ')}'));
+      items.add(_item('color', 16, '일부 같은 색: ${lab(common)}'));
     } else {
-      items.add(_item('color', false, '공통 색상 없음 (${dogColor.trim()} / ${noticeColor.trim()})'));
+      (String, String)? near;
+      for (final x in ca) {
+        for (final y in cb) {
+          if (near == null && (Normalizer.colorNeighbors[x]?.contains(y) ?? false)) near = (x, y);
+        }
+      }
+      items.add(near != null
+          ? _item('color', 10, '비슷한 색 (${colorLabels[near.$1] ?? near.$1} / ${colorLabels[near.$2] ?? near.$2})')
+          : _item('color', 0, '공통 색상 없음 (${dogColor.trim()} / ${noticeColor.trim()})'));
     }
 
-    if (dogRegion == null || noticeRegion == null) {
-      items.add(_item('region', false, '시군구 정보 없음 (${dogRegion ?? '-'} / ${noticeRegion ?? '-'})'));
-    } else if (dogRegion == noticeRegion) {
-      items.add(_item('region', true, '같음 ($dogRegion)'));
+    if (distKm != null) {
+      final where = noticeRegion != null ? ' · $noticeRegion' : '';
+      items.add(_item('distance', distancePoints(distKm), '실종 위치에서 약 ${km(distKm)}$where'));
+    } else if (dogRegion != null && noticeRegion != null && dogRegion == noticeRegion) {
+      items.add(_item('distance', 14, '같은 시군구 ($dogRegion) · 좌표 없음'));
     } else {
-      items.add(_item('region', false, '다름 ($dogRegion / $noticeRegion)'));
+      items.add(_item('distance', 0, '거리 계산 불가 (${dogRegion ?? '-'} / ${noticeRegion ?? '-'})'));
+    }
+
+    if (noticeDate == null || dogDate == null) {
+      items.add(_item('date', 0, '구조 접수일 정보 없음'));
+    } else {
+      final nd = DateTime(noticeDate.year, noticeDate.month, noticeDate.day);
+      final ld = DateTime(dogDate.year, dogDate.month, dogDate.day);
+      final dd = nd.difference(ld).inDays;
+      if (dd < 0) {
+        items.add(_item('date', 0, '실종일보다 ${-dd}일 먼저 접수 (${_ymd(nd)})'));
+      } else {
+        final when = dd == 0 ? '실종 당일 접수' : '실종 $dd일 뒤 접수';
+        items.add(_item('date', datePoints(dd), '$when (${_ymd(nd)})'));
+      }
     }
 
     final words = [
       for (final w in TextSimilarity.keywordMatches(dogFeatures, noticeFeatures))
         if (!genericFeatureWords.contains(w)) w
     ];
-    items.add(_item('features', words.isNotEmpty,
-        words.isNotEmpty ? '공통 특징 단어: ${words.take(5).join(', ')}' : '공통 특징 단어 없음'));
-
-    if (noticeDate == null || dogDate == null) {
-      items.add(_item('date', false, '구조 접수일 정보 없음'));
-    } else {
-      final nd = DateTime(noticeDate.year, noticeDate.month, noticeDate.day);
-      final dd = DateTime(dogDate.year, dogDate.month, dogDate.day);
-      items.add(!nd.isBefore(dd)
-          ? _item('date', true, '실종일 이후 구조 접수 (${_ymd(nd)})')
-          : _item('date', false, '실종일 이전 구조 접수 (${_ymd(nd)})'));
-    }
+    items.add(words.isNotEmpty
+        ? _item('features', words.length >= 2 ? 15 : 9, '공통 특징 단어: ${words.take(5).join(', ')}')
+        : _item('features', 0, '공통 특징 단어 없음'));
     return items;
   }
 

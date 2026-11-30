@@ -20,8 +20,10 @@ class RuleItem {
 
 
 class ScoreBreakdown {
-  static const defaultCaption = '일치 근거를 합산한 점수이며, 동일견일 확률이 아니에요.';
-  static const defaultNote = '지역은 시군구 표기를 비교해요. 실제 거리와 사진 유사도는 계산하지 않아요. 구조 접수일은 실제 발견일과 다를 수 있어요.';
+  static const defaultCaption = '품종·색상·거리·날짜·특징을 비교해 매긴 일치도예요. 같은 아이일 확률은 아니에요.';
+  static const defaultNote = '거리는 실종 위치와 공고 발견 지역(시군구 중심 좌표)의 직선거리라 실제와 몇 km 다를 수 있어요. '
+      '사진은 아직 점수에 넣지 않으니 사진은 직접 비교해 주세요. 구조 접수일은 실제 발견일과 다를 수 있어요.';
+  static const defaultPhotoNote = '사진은 점수에 넣지 않아요 · 직접 비교해 주세요';
 
 
   final int? points;
@@ -29,6 +31,9 @@ class ScoreBreakdown {
   final List<RuleItem> items;
   final String caption;
   final String note;
+  final String? summary;
+  final String? grade;
+  final String photoNote;
 
   final double breed;
   final double color;
@@ -56,6 +61,9 @@ class ScoreBreakdown {
     this.items = const [],
     this.caption = defaultCaption,
     this.note = defaultNote,
+    this.summary,
+    this.grade,
+    this.photoNote = defaultPhotoNote,
     required this.breed,
     required this.color,
     required this.distance,
@@ -79,6 +87,17 @@ class ScoreBreakdown {
 
   int get displayPoints => points ?? (total * 100).round();
 
+  int get percent => maxPoints == 0 ? 0 : (displayPoints * 100 / maxPoints).round();
+
+  String get gradeLabel {
+    if (grade != null && grade!.isNotEmpty) return grade!;
+    final p = percent;
+    if (p >= 80) return '매우 높음';
+    if (p >= 60) return '높음';
+    if (p >= 40) return '보통';
+    return '낮음';
+  }
+
   RuleItem? item(String key) {
     for (final it in items) {
       if (it.key == key) return it;
@@ -94,6 +113,9 @@ class ScoreBreakdown {
             .toList(),
         caption: j['caption'] as String? ?? defaultCaption,
         note: j['note'] as String? ?? defaultNote,
+        summary: j['summary'] as String?,
+        grade: j['grade'] as String?,
+        photoNote: j['photo_note'] as String? ?? defaultPhotoNote,
         breed: _d(j['breed']) ?? 0,
         color: _d(j['color']) ?? 0,
         distance: _d(j['distance']) ?? 0,

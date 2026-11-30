@@ -6,6 +6,7 @@ import '../data/options.dart';
 import '../matching/explain.dart';
 import '../matching/normalizer.dart';
 import '../models/candidate.dart';
+import '../models/score_breakdown.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
@@ -165,7 +166,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 value: c.score.displayPoints / 100,
                 size: MediaQuery.sizeOf(context).width < 700 ? 84 : 108,
                 stroke: 8,
-                label: '규칙 점수'),
+                label: '일치도'),
           ]),
           const SizedBox(height: 20),
           const Divider(),
@@ -235,12 +236,31 @@ class _DetailScreenState extends State<DetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('규칙 점수 ${s.displayPoints}/${s.maxPoints}',
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500, color: AppColors.text, height: 1.2)),
-          const SizedBox(height: 4),
-          Text(s.caption, style: const TextStyle(fontSize: 14, color: AppColors.text)),
+          AccuracyHeader(score: s, large: true),
+          if ((s.summary ?? '').isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              decoration: BoxDecoration(color: const Color(0xFFFFF4EF), borderRadius: BorderRadius.circular(12)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.coralDark),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(s.summary!,
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: AppColors.text, height: 1.45)),
+                ),
+              ]),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(s.caption, style: const TextStyle(fontSize: 13.5, color: AppColors.subtext)),
           const SizedBox(height: 16),
           for (final (i, it) in items.indexed) RulePointRow(item: it, delay: Duration(milliseconds: 200 + i * 120)),
+          if (items.isNotEmpty)
+            RulePointRow(
+              item: RuleItem(key: 'photo', label: '사진', points: 0, max: 0, reason: s.photoNote),
+              noScore: true,
+            ),
           if (items.isEmpty)
             const Text('항목별 점수를 아직 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.',
                 style: TextStyle(fontSize: 13.5, color: AppColors.subtext)),
@@ -257,11 +277,11 @@ class _DetailScreenState extends State<DetailScreen> {
   Widget _comparison(Candidate c) {
     final d = widget.myDog.dog;
     final narrow = MediaQuery.sizeOf(context).width < 700;
-    double f(String key) => c.score.item(key)?.fraction ?? 0;
+    double f(String key) => (c.score.item(key) ?? (key == 'distance' ? c.score.item('region') : null))?.fraction ?? 0;
     final rows = <(String, String, String, double)>[
       ('품종', d.breed, c.breed, f('breed')),
       ('색상', d.color, c.color, f('color')),
-      ('지역', d.lostAddress, c.orgName.isNotEmpty ? '${c.orgName} · ${c.foundAddress}' : c.foundAddress, f('region')),
+      ('지역', d.lostAddress, c.orgName.isNotEmpty ? '${c.orgName} · ${c.foundAddress}' : c.foundAddress, f('distance')),
       ('특징', d.features, c.features.isEmpty ? '-' : c.features, f('features')),
       ('날짜', '${ymd(d.lostDate)} 실종', '${ymd(c.foundDate)} 접수', f('date')),
     ];
@@ -277,7 +297,7 @@ class _DetailScreenState extends State<DetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionTitle('내 ${speciesLabel(widget.myDog.dog.species)} vs 후보 비교', subtitle: '규칙 점수 항목마다 일치 여부를 표시해요'),
+          SectionTitle('내 ${speciesLabel(widget.myDog.dog.species)} vs 후보 비교', subtitle: '일치도 항목마다 얼마나 맞는지 표시해요'),
           const SizedBox(height: 20),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             head(widget.myDog.name,

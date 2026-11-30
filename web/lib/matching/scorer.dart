@@ -58,9 +58,10 @@ class RuleScorer {
   Candidate scoreOne(LostDog dog, Notice n, {double? image, bool hasUserPhoto = false}) {
     final breed = breedScore(dog.breed, n.breed);
     final color = colorScore(dog.color, n.color);
-    final distKm = (n.foundLat != null && n.foundLng != null)
+    final realDist = (n.foundLat != null && n.foundLng != null)
         ? haversineKm(dog.lostLat, dog.lostLng, n.foundLat!, n.foundLng!)
-        : 50.0;
+        : null;
+    final distKm = realDist ?? 50.0;
     final distance = distanceScore(distKm);
     final dayDiff = n.foundDate.difference(dog.lostDate).inDays;
     final date = signedDateScore(dayDiff);
@@ -88,6 +89,7 @@ class RuleScorer {
       noticeFeatures: n.features,
       noticeDate: n.foundDate,
       noticeRegion: RulePoints.regionKey(n.foundAddress),
+      distKm: realDist,
     );
     final points = RulePoints.total(items);
     final total = points / RulePoints.maxPoints;
@@ -115,6 +117,8 @@ class RuleScorer {
       score: ScoreBreakdown(
         points: points,
         items: items,
+        summary: RulePoints.summary(items),
+        grade: RulePoints.grade(points),
         breed: breed,
         color: color,
         distance: distance,

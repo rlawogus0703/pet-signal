@@ -45,6 +45,7 @@ class AppState extends ChangeNotifier {
   bool showAbout = false;
   int unread = 0;
   String? selectedDogId;
+  String? justRegisteredId;
   final Map<String, List<MyDog>> _dogs = {};
 
   void _build() {
@@ -85,6 +86,7 @@ class AppState extends ChangeNotifier {
   }
 
   void goTab(int i) {
+    if (i != tab) justRegisteredId = null;
     tab = i;
     showAbout = false;
     notifyListeners();
@@ -156,6 +158,7 @@ class AppState extends ChangeNotifier {
     final list = _dogs.putIfAbsent(_key, () => []);
     list.insert(0, MyDog(dog: dog, name: name, photoBytes: photoBytes, photoAsset: photoAsset));
     selectedDogId = dog.id;
+    justRegisteredId = dog.id;
     await refreshUnread();
     notifyListeners();
     return dog;

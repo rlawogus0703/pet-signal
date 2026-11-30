@@ -26,7 +26,7 @@ class AboutScreen extends StatelessWidget {
           _ProblemCard(Icons.map_outlined, '구조 장소 ≠ 실종 장소', '강아지가 다른 동네에서 구조되면 지역을 바꿔 가며 여러 번 찾아야 해요.',
               '실종 위치와의 실제 거리로 점수를 매겨 지역 경계 없이 찾아요.'),
           _ProblemCard(Icons.translate_rounded, '서로 다른 표기', '“흰색 말티즈”가 공고에는 “크림색 믹스견”으로 올라오면 검색에서 빠져요.',
-              '품종·색상 표기를 정규화하고, 일치 근거를 100점 규칙 점수로 합산해 후보를 보여줘요.'),
+              '품종·색상 표기를 정규화하고, 품종·색상·거리·날짜·특징을 비교해 100점 일치도로 후보를 보여줘요.'),
         ]),
         const SizedBox(height: Gap.xxl),
         const _NormalizationShowcase(),
@@ -36,7 +36,7 @@ class AboutScreen extends StatelessWidget {
         _Grid(narrow: narrow, columns: 4, children: const [
           _StepCard(1, Icons.edit_note_rounded, '실종견 등록', '사진, 품종, 색상, 나이, 실종 날짜·위치, 특징을 입력해요.'),
           _StepCard(2, Icons.cloud_sync_rounded, '공고 불러오기', '농림축산검역본부 구조동물 API의 공고를 사용해요.'),
-          _StepCard(3, Icons.rule_rounded, '규칙 점수 매칭', '품종 30 · 색상 25 · 지역 20 · 특징 15 · 날짜 10, 100점 만점으로 합산해요.'),
+          _StepCard(3, Icons.rule_rounded, '일치도 매칭', '품종 30 · 색상 20 · 거리 20 · 날짜 15 · 특징 15, 100점 만점으로 합산해요.'),
           _StepCard(4, Icons.notifications_active_rounded, '추천 이유·알림', '항목별 점수와 이유를 보여주고 새 후보를 알림으로 보내요.'),
         ]),
         const SizedBox(height: Gap.xxl),
@@ -134,7 +134,7 @@ class _Stats extends StatelessWidget {
     return _Grid(narrow: false, columns: narrow ? 2 : 4, children: const [
       _Stat('95,685', '마리', '2025년 전국 동물보호센터에\n입소한 유실·유기동물', '농림축산식품부 2025 실태조사'),
       _Stat('6,000+', '건', '공공데이터 API로\n받아 둔 보호소 공고', '농림축산검역본부 구조동물 API'),
-      _Stat('100', '점', '규칙 점수\n품종·색상·지역·특징·날짜', '앱·웹 같은 기준'),
+      _Stat('100', '점', '일치도\n품종·색상·거리·날짜·특징', '앱·웹 같은 기준'),
       _Stat('Top 5', '', '상위 5개 후보 안에\n실제 강아지 포함 여부로 평가', '평가 지표'),
     ]);
   }
@@ -318,7 +318,7 @@ class _TechStack extends StatelessWidget {
       ('FastAPI', '매칭 API 서버'),
       ('PostgreSQL', '공고·매칭 DB'),
       ('공공데이터 API', '구조동물 공고 제공'),
-      ('규칙 점수 엔진', '품종·색상·지역·특징·날짜 100점'),
+      ('일치도 엔진', '품종·색상·거리·날짜·특징 100점'),
       ('Pillow', '목록용 작은 미리보기 사진'),
       ('FCM', '신규 후보 푸시 알림'),
     ];
@@ -419,7 +419,7 @@ class SystemDiagram extends StatelessWidget {
         ),
         _stage(
           '04',
-          '규칙 점수 100점',
+          '일치도 100점',
           Icons.calculate_outlined,
           AppColors.coral,
           [
@@ -439,7 +439,7 @@ class SystemDiagram extends StatelessWidget {
           Icons.recommend_rounded,
           AppColors.coral,
           [
-            _box('유사 후보 순위', '규칙 점수 높은 순', Icons.format_list_numbered_rounded, AppColors.coral),
+            _box('유사 후보 순위', '일치도 높은 순', Icons.format_list_numbered_rounded, AppColors.coral),
             _box('점수 근거', '항목별 점수 · 한 줄 근거', Icons.lightbulb_outline_rounded, AppColors.coral),
             _box('신규 후보 알림', '새 공고가 들어오면 알림', Icons.notifications_active_outlined, AppColors.coral),
           ],

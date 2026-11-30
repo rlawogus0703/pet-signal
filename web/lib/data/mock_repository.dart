@@ -82,7 +82,7 @@ class MockRepository implements PetSignalRepository {
           noticeId: ranked[i].noticeId,
           title: i == 0 ? '새로운 유사 후보가 등록되었어요' : '유사 후보 공고가 추가되었어요',
           body:
-              '${ranked[i].shelterName}에 ${ranked[i].color} ${ranked[i].breed} 공고가 올라왔어요. 규칙 점수 ${ranked[i].score.displayPoints}/100',
+              '${ranked[i].shelterName}에 ${ranked[i].color} ${ranked[i].breed} 공고가 올라왔어요. 일치도 ${ranked[i].score.displayPoints}점',
           createdAt: now.subtract(Duration(minutes: i * 47)),
           read: i == 2,
         ),
