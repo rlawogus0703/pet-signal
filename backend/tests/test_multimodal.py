@@ -201,7 +201,7 @@ def test_api_flow_with_photo_and_collect(tmp_path, monkeypatch):
         assert [it["key"] for it in sc["items"]] == ["breed", "color", "distance", "date", "features"]
         assert [it["max"] for it in sc["items"]] == [30, 20, 20, 15, 15]
         assert sc["points"] == sum(it["points"] for it in sc["items"]) == 100
-        assert sc["items"][2]["reason"].startswith("실종 위치에서 약")
+        assert sc["items"][2]["reason"].startswith("실종 위치에서")
         assert sc["summary"] and sc["grade"] == "매우 높음" and sc["photo_note"]
         assert sc["caption"].startswith("품종·색상·거리·날짜·특징")
         assert top["final_score"] == pytest.approx(1.0)

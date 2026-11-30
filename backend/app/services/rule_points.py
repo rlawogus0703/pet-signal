@@ -122,7 +122,9 @@ def _item(key: str, points: int, reason: str) -> RuleItem:
 
 
 def _km(km: float) -> str:
-    return f"{km:.1f}km" if km < 10 else f"{km:.0f}km"
+    if km < 1:
+        return "1km 이내"
+    return f"약 {km:.1f}km" if km < 10 else f"약 {km:.0f}km"
 
 
 def distance_points(km: float) -> int:
@@ -217,9 +219,9 @@ def compute_rule_points(
     if dist_km is not None:
         pts = distance_points(dist_km)
         where = f" · {notice_region}" if notice_region else ""
-        items.append(_item("distance", pts, f"실종 위치에서 약 {_km(dist_km)}{where}"))
+        items.append(_item("distance", pts, f"실종 위치에서 {_km(dist_km)}{where}"))
         if pts >= 12:
-            summary.append(f"실종 위치에서 약 {_km(dist_km)}")
+            summary.append(f"실종 위치에서 {_km(dist_km)}")
     elif dog_region and notice_region and dog_region == notice_region:
         items.append(_item("distance", 14, f"같은 시군구 ({dog_region}) · 좌표 없음"))
         summary.append("같은 시군구")
