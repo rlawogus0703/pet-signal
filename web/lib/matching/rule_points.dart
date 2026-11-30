@@ -134,7 +134,7 @@ class RulePoints {
     for (final it in items) {
       final m = RegExp(r'^실종일보다 (\d+)일 먼저').firstMatch(it.reason);
       if (it.key == 'date' && m != null && int.parse(m.group(1)!) > 1) {
-        return '$text 다만 실종일보다 먼저 접수된 공고라 순위를 뒤로 내렸어요.';
+        return '$text 다만 실종일보다 먼저 접수된 공고예요.';
       }
     }
     return text;

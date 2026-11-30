@@ -256,7 +256,7 @@ def compute_rule_points(
     total = sum(i.points for i in items)
     text = _summary(summary)
     if before_lost:
-        text += " 다만 실종일보다 먼저 접수된 공고라 순위를 뒤로 내렸어요."
+        text += " 다만 실종일보다 먼저 접수된 공고예요."
     return RulePoints(total=total, items=items, summary=text, grade=grade(total), before_lost=before_lost)
 
 

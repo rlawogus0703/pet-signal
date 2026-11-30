@@ -39,7 +39,7 @@ def test_full_and_zero():
     assert zero.item("date").points == 0 and zero.item("date").reason.startswith("실종일보다 12일 먼저")
     assert zero.total == 0 and zero.grade == "낮음"
     assert "직접 확인" in zero.summary
-    assert zero.before_lost and "순위를 뒤로" in zero.summary
+    assert zero.before_lost and "먼저 접수된 공고예요" in zero.summary
     assert not _pts(notice_date=date(2026, 10, 31)).before_lost
 
 
