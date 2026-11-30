@@ -141,7 +141,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
       setState(() => _loading = true);
     }
     try {
-      final page = await s.repo.listNearbyNotices(
+      Future<NearbyPage> fetch() => s.repo.listNearbyNotices(
         lat: _useGps ? _lat : null,
         lng: _useGps ? _lng : null,
         region: _useGps ? null : _regionLabel,
@@ -153,6 +153,14 @@ class _NearbyScreenState extends State<NearbyScreen> {
         page: _page,
         pageSize: _pageSize,
       );
+      NearbyPage page;
+      try {
+        page = await fetch();
+      } catch (_) {
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        if (!mounted) return;
+        page = await fetch();
+      }
       if (!mounted) return;
       setState(() {
         _originLabel = page.originLabel;
