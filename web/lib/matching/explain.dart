@@ -44,6 +44,7 @@ String ruleChipLabel(RuleItem it) {
 }
 
 String _distChip(RuleItem it) {
+  if (it.reason.contains('1km 이내')) return '1km 이내';
   final m = RegExp(r'약 ([0-9.]+km)').firstMatch(it.reason);
   if (m != null) return '${m.group(1)} 거리';
   return it.reason.startsWith('같은 시군구') ? '같은 시군구' : '거리';

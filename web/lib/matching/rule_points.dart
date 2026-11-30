@@ -68,7 +68,7 @@ class RulePoints {
   static String _ymd(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  static String km(double v) => v < 10 ? '${v.toStringAsFixed(1)}km' : '${v.round()}km';
+  static String km(double v) => v < 1 ? '1km 이내' : (v < 10 ? '약 ${v.toStringAsFixed(1)}km' : '약 ${v.round()}km');
 
   static int distancePoints(double km) {
     if (km <= 3) return 20;
@@ -179,7 +179,7 @@ class RulePoints {
 
     if (distKm != null) {
       final where = noticeRegion != null ? ' · $noticeRegion' : '';
-      items.add(_item('distance', distancePoints(distKm), '실종 위치에서 약 ${km(distKm)}$where'));
+      items.add(_item('distance', distancePoints(distKm), '실종 위치에서 ${km(distKm)}$where'));
     } else if (dogRegion != null && noticeRegion != null && dogRegion == noticeRegion) {
       items.add(_item('distance', 14, '같은 시군구 ($dogRegion) · 좌표 없음'));
     } else {

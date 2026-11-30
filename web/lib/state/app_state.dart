@@ -86,7 +86,7 @@ class AppState extends ChangeNotifier {
   }
 
   void goTab(int i) {
-    if (i != tab) justRegisteredId = null;
+    if (i != 3) justRegisteredId = null;
     tab = i;
     showAbout = false;
     notifyListeners();
